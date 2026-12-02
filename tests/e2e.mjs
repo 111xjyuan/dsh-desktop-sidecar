@@ -100,9 +100,12 @@ else {
   await call('desktop_window', { window: W, action: 'activate' });
   await delay(150);
   const ot = await call('desktop_type', { window: W, text: opts, yieldToUser: false });
+  const docBefore = await call('desktop_text', { window: W, limit: 300 });
+  const wsNow = await call('desktop_windows', {});
+  const nps = (wsNow.windows || []).filter((x) => /notepad/i.test(x.app || ''));
   const pickDry = await call('desktop_pick', { window: W, labels: ['B'], dryRun: true, yieldToUser: false });
   const seen = (pickDry.rowsSeen || []).map((r) => r.label);
-  check('pick-finds-option-rows', ot.ok === true && ['A', 'B', 'C', 'D'].every((l) => seen.includes(l)), { seen, err: pickDry.error, saw: pickDry.saw, typeOk: ot.ok, typed: ot.typed, typeErr: ot.error, blocked: ot.blocked, readBack: ot.readBack });
+  check('pick-finds-option-rows', ot.ok === true && ['A', 'B', 'C', 'D'].every((l) => seen.includes(l)), { seen, err: pickDry.error, saw: pickDry.saw, typeOk: ot.ok, typed: ot.typed, typeErr: ot.error, blocked: ot.blocked, readBack: ot.readBack, doc: String(docBefore.text || '').replace(/\s+/g, ' ').slice(0, 80), nps: nps.map((x) => x.hwnd + (x.minimized ? ':min' : '') + (x.foreground ? ':fg' : '')), W });
   const pickB = await call('desktop_pick', { window: W, labels: ['B'], yieldToUser: false });
   const pickAt = pickB.picks && pickB.picks[0] && pickB.picks[0].at;
   check('pick-clicks-row-centre', pickB.ok === true && !!pickAt && pickAt.y > 0, { picks: pickB.picks && pickB.picks.length, at: pickAt, err: pickB.error });
@@ -205,13 +208,13 @@ try { await call('desktop_window', { window: String((np && np.hwnd) || ''), acti
   if (!cand) skipped('client-coordinates', 'no suitable window');
   else {
     const W = String(cand.hwnd);
-    const p1 = await call('desktop_click', { window: W, x: 10, y: 12, dryRun: true, yieldToUser: false });
+    const p1 = await call('desktop_click', { window: W, x: 10, y: 12, dryRun: true, yieldToUser: false, snap: 'off' });
     const origin = p1 && p1.clientOriginScreen;
     check('click-point-uses-client-origin',
       !!(p1 && p1.ok && p1.dryRun && origin && p1.at && p1.at.x === origin.x + 10 && p1.at.y === origin.y + 12),
       { at: p1 && p1.at, origin, title: cand.title });
 
-    const p2 = await call('desktop_click', { window: W, fx: 0.5, fy: 0.5, dryRun: true, yieldToUser: false });
+    const p2 = await call('desktop_click', { window: W, fx: 0.5, fy: 0.5, dryRun: true, yieldToUser: false, snap: 'off' });
     const size = p2 && p2.clientSize;
     check('click-fraction-uses-client-size',
       !!(p2 && p2.ok && size && p2.at && p2.at.x === origin.x + Math.round(0.5 * size.w) && p2.at.y === origin.y + Math.round(0.5 * size.h)),

@@ -454,6 +454,15 @@ test('labels are normalised before comparing', () => {
   assert.equal(normLabel('对　'), '对');
 });
 
+// 客户端插件的惰性取值约定：guide 条目的 title / description 必须是函数。
+// 传字符串会让渲染侧 entry.description?.() 抛 TypeError，把整页「开始」页打崩（issue #12）。
+atest('composer guide entries use lazy getters, not plain strings', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const src = await readFile(new URL('../lib/composer.js', import.meta.url), 'utf8');
+  const bad = src.match(/\b(?:title|description|icon)\s*:\s*['"`]/g) || [];
+  assert.equal(bad.length, 0, 'composer.js 里有非函数的惰性取值: ' + bad.join(', '));
+});
+
 // 异步用例（atest）统一等完再结算：以前这里在它们跑之前就结算并 exit，
 // 后面的用例即使失败也永远不会被报出来。
 await Promise.all(pending);
