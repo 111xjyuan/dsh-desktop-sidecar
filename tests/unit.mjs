@@ -482,6 +482,24 @@ atest('composer reconciles the open tab and hides it instead of closing', async 
   assert.match(autoOpen, /ignoring/, '用户亲手收起后，本轮不应再抢着打开');
   assert.match(autoOpen, /idleMs/, '只有刚动过手才自动开，否则收起后会立刻弹回');
 });
+// 「强制发送」：面板里要把这句话交给 DSH 的会话提示词通道，在下一轮返回给模型时带上。
+// 同时守住文案：强制发送的说明只讲「用户补充」，不能暗示电脑操作（否则模型会困惑）。
+atest('composer force-send delivers through the session prompt channel', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const src = await readFile(new URL('../lib/composer.js', import.meta.url), 'utf8');
+  assert.match(src, /强制发送/, '面板里要有「强制发送」按钮');
+  assert.match(src, /Ctrl\+Shift\+Enter/, '强制发送要标出 Ctrl+Shift+Enter');
+  assert.match(src, /在下一轮给模型返回时自动发送/, '按钮后要有功能说明');
+  assert.match(src, /\.prompt\(/, '强制发送要走会话提示词通道');
+  assert.match(src, /'steer'/, '正在跑时用 steer（下一轮返回给模型）');
+  assert.match(src, /'queue'/, '空闲时用 queue');
+  const note = /const FORCE_NOTE = '([^']*)'/.exec(src);
+  assert.ok(note, '强制发送的提示词注入要单独成句（FORCE_NOTE）');
+  assert.match(note[1], /这是用户的补充要求/, '提示词注入要讲用户补充');
+  assert.equal(note[1].includes('电脑操作'), false, '不能把补充要求说成电脑操作');
+  assert.match(src, /FORCE_NOTE \+/, '发送内容要真的带上这句话');
+  assert.match(src, /sessionId/, '强制发送需要当前会话 id');
+});
 // 异步用例（atest）统一等完再结算：以前这里在它们跑之前就结算并 exit，
 // 后面的用例即使失败也永远不会被报出来。
 await Promise.all(pending);
