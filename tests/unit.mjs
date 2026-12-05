@@ -463,6 +463,43 @@ atest('composer guide entries use lazy getters, not plain strings', async () => 
   assert.equal(bad.length, 0, 'composer.js 里有非函数的惰性取值: ' + bad.join(', '));
 });
 
+// 「指挥台」关掉之后还能再自动打开（0.13.6 及更早：opened 只在自己 close 时清零，
+// 用户手动关掉标签页后 openTab 分支永远进不去，于是再也不自动出现）。
+// 这段判断在渲染进程里，e2e 驱动不了，所以用静态约束守住四个要点：
+//   1) 每次决策前按「侧栏真的展开、当前页就是指挥台」校准 opened；
+//   2) 自动收起优先 hide（折叠、保留标签页），close 只作找不到 id 时的兜底；
+//   3) 用户亲手收起后，本轮不再抢着打开；
+//   4) 只有刚动过手（idleMs 小）才自动开，避免收起后立刻弹回来。
+atest('composer reconciles the open tab and hides it instead of closing', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const src = await readFile(new URL('../lib/composer.js', import.meta.url), 'utf8');
+  const from = src.indexOf("ctx.inject(['sidebarRight']");
+  const to = src.indexOf("ctx.inject(['slots']", from);
+  assert.ok(from > 0 && to > from, '找不到自动开合那段代码');
+  const autoOpen = src.slice(from, to);
+  assert.match(autoOpen, /isExpanded\(\)/, '每轮要用侧栏是否展开来校准“我开着”');
+  assert.match(autoOpen, /sr\.hide\(/, '自动收起要 hide 折叠，不能直接 close 删掉标签页');
+  assert.match(autoOpen, /ignoring/, '用户亲手收起后，本轮不应再抢着打开');
+  assert.match(autoOpen, /idleMs/, '只有刚动过手才自动开，否则收起后会立刻弹回');
+});
+// 「强制发送」：面板里要把这句话交给 DSH 的会话提示词通道，在下一轮返回给模型时带上。
+// 同时守住文案：强制发送的说明只讲「用户补充」，不能暗示电脑操作（否则模型会困惑）。
+atest('composer force-send delivers through the session prompt channel', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const src = await readFile(new URL('../lib/composer.js', import.meta.url), 'utf8');
+  assert.match(src, /强制发送/, '面板里要有「强制发送」按钮');
+  assert.match(src, /Ctrl\+Shift\+Enter/, '强制发送要标出 Ctrl+Shift+Enter');
+  assert.match(src, /在下一轮给模型返回时自动发送/, '按钮后要有功能说明');
+  assert.match(src, /\.prompt\(/, '强制发送要走会话提示词通道');
+  assert.match(src, /'steer'/, '正在跑时用 steer（下一轮返回给模型）');
+  assert.match(src, /'queue'/, '空闲时用 queue');
+  const note = /const FORCE_NOTE = '([^']*)'/.exec(src);
+  assert.ok(note, '强制发送的提示词注入要单独成句（FORCE_NOTE）');
+  assert.match(note[1], /这是用户的补充要求/, '提示词注入要讲用户补充');
+  assert.equal(note[1].includes('电脑操作'), false, '不能把补充要求说成电脑操作');
+  assert.match(src, /FORCE_NOTE \+/, '发送内容要真的带上这句话');
+  assert.match(src, /sessionId/, '强制发送需要当前会话 id');
+});
 // 异步用例（atest）统一等完再结算：以前这里在它们跑之前就结算并 exit，
 // 后面的用例即使失败也永远不会被报出来。
 await Promise.all(pending);
