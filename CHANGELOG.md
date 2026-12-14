@@ -1,3 +1,12 @@
+## 0.13.8 — 2026-12-14
+
+修「在 DSH 0.3.0-rc.2 里装不上」的问题（issue 实测反馈）。
+
+- **根因不在版本范围**：`engines.dsh ">=0.2.0"` 按 DSH 的 `includePrerelease` 规则本来就接受 `0.3.0-rc.2`。真正的原因是 DSH 0.3.0-rc.2 换用 pnpm 11，默认拦截依赖的安装脚本；插件唯一依赖 `koffi@3.5.0` 带有一个 `install` 脚本，于是整个安装被 `ERR_PNPM_IGNORED_BUILDS` 挡掉。
+- **把 Koffi 内置进包里**：`lib/vendor/koffi/` 带上 Koffi 3.5.0 的 ESM 加载器（MIT）和官方 Windows 预编译二进制（x64 / arm64 / ia32），`lib/koffi.mjs` 统一重新导出，6 个 `lib/*.mjs` 改为从这里导入；`package.json` 不再依赖 `koffi`。安装时没有任何依赖安装脚本，pnpm 11 下直接装完（已在临时目录用 pnpm 11.28.5 对打包出的 tarball 实测）。
+- **Node 要求上调到 `>=20.11`**：内置的 Koffi ESM 加载器用到 `import.meta.dirname`（Node 18 没有这个属性；DSH 自带 Node 24，不受影响）。
+- 回归：单元 64 条、冒烟 23 项、端到端 60 条在本机重新跑过。
+
 ## 0.13.7 — 2026-12-07
 
 两个来自社区提交的「指挥台」改进（作者 [@Zhang-Ranxu](https://github.com/Zhang-Ranxu)），合并前都跑过完整测试。

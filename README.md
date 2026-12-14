@@ -388,10 +388,10 @@ Windows UIPI 限制：非提权进程不能向提权窗口发送输入。用管�
 ## Requirements（运行要求）
 
 - **操作系统**：Windows 10 1809+ / Windows 11（x64 或 arm64）。macOS / Linux 不支持。
-- **DeepSeek Harness**：`>= 0.2.0`（peer：`@deepseek-ai/dsh-tools >= 0.1.5-rc.1`）。**当前版本已针对桌面版 0.2.2-rc.3 / Node 24.21 核对并实测**（右侧指挥台的注册方式、客户端模块清单都按这版的契约写）。
-- **Node.js**：`>= 18`（DSH 自带，一般无需单独安装）。
+- **DeepSeek Harness**：`>= 0.2.0`（peer：`@deepseek-ai/dsh-tools >= 0.1.5-rc.1`）。**当前版本已针对桌面版 0.3.0-rc.2 / Node 24.22 / pnpm 11 核对并实测安装**。
+- **Node.js**：`>= 20.11`（DSH 自带，一般无需单独安装）。
 - **PowerShell 5.1**：系统自带即可（读控件树、OCR 都靠它）；被组策略或杀软禁用时插件会失效，`desktop_doctor` 的 `powershell` 项会指出。
-- **不依赖**：Python、任何驱动、任何后台服务；原生调用用 `koffi`（随包安装）。
+- **不依赖**：Python、任何驱动、任何后台服务；原生调用用的 Koffi 加载器和 Windows 预编译二进制（x64 / arm64 / ia32）已随包内置，**安装时不会运行任何依赖安装脚本**（pnpm 11 的 `ERR_PNPM_IGNORED_BUILDS` 不会出现）。
 
 ## 平台
 
@@ -415,7 +415,7 @@ npm test          # unit（纯逻辑）+ smoke（假 host 启动、20 个工具�
 npm run test:unit # 只跑纯逻辑：按键解析、锁屏判断、文字定位、PNG 编码
 ```
 
-依赖：`koffi`（原生 FFI）；peer `@deepseek-ai/dsh-tools >= 0.1.5-rc.1`。
+原生 FFI：内置 Koffi 3.5.0（`lib/vendor/koffi/`，MIT，含官方 Windows 预编译二进制），不再从 npm 安装 `koffi`；peer `@deepseek-ai/dsh-tools >= 0.1.5-rc.1`。
 
 ## English
 
